@@ -16,6 +16,8 @@ options.disable_hardware_pulsing = True
 
 matrix = RGBMatrix(options=options)
 
+
+
 # Create image
 image = Image.new("RGB", (64, 64))
 draw = ImageDraw.Draw(image)

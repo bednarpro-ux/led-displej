@@ -16,6 +16,9 @@ options.disable_hardware_pulsing = True
 
 matrix = RGBMatrix(options=options)
 
+options.multiplexing = 0
+options.row_address_type = 0
+
 # Physics
 x = 32.0
 y = 20.0
