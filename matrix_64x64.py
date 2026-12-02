@@ -1,162 +1,85 @@
 
-import pygame
+import time
 import math
+from rgbmatrix import RGBMatrix, RGBMatrixOptions
+from PIL import Image, ImageDraw
 
-# Display settings
-WIDTH = 64
-HEIGHT = 64
-SCALE = 8  # Enlarge pixels on computer for preview
+# Matrix configuration
+options = RGBMatrixOptions()
+options.rows = 64
+options.cols = 64
+options.chain_length = 1
+options.parallel = 1
+options.hardware_mapping = "regular"
 
-pygame.init()
+matrix = RGBMatrix(options=options)
 
-screen = pygame.display.set_mode(
-    (WIDTH * SCALE, HEIGHT * SCALE)
-)
-pygame.display.set_caption("64x64 Ball Physics")
-
-clock = pygame.time.Clock()
-
-# Ball properties
-radius = 3
-
+# Physics
 x = 32.0
-y = 15.0
+y = 20.0
 
-vx = 18.0       # Horizontal velocity
-vy = 0.0        # Vertical velocity
+vx = 22.0
+vy = 12.0
 
-gravity = 0.0   # Set to 25.0 for gravity
-restitution = 1.0  # 1.0 = perfectly elastic bounce
-
-running = True
-
-while running:
-
-    dt = min(clock.tick(60) / 1000.0, 0.05)
-
-    for event in pygame.event.get():
-        if event.type == pygame.QUIT:
-            running = False
-
-    # Apply gravity
-    vy += gravity * dt
-
-    # Update position
-    x += vx * dt
-    y += vy * dt
-
-    # Left wall
-    if x - radius < 0:
-        x = radius
-        vx = abs(vx) * restitution
-
-    # Right wall
-    if x + radius >= WIDTH:
-        x = WIDTH - radius - 1
-        vx = -abs(vx) * restitution
-
-    # Top wall
-    if y - radius < 0:
-        y = radius
-        vy = abs(vy) * restitution
-
-    # Bottom wall
-    if y + radius >= HEIGHT:
-        y = HEIGHT - radius - 1
-        vy = -abs(vy) * restitution
-
-    # Clear screen
-    screen.fill((0, 0, 0))
-
-    # Draw ball
-    pygame.draw.circle(
-        screen,
-        (255, 255, 255),
-        (round(x * SCALE), round(y * SCALE)),
-        radius * SCALE
-    )
-
-    pygame.display.flip()
-
-pygame.quit()
-
-import pygame
-import math
-
-# Display settings
-WIDTH = 64
-HEIGHT = 64
-SCALE = 8  # Enlarge pixels on computer for preview
-
-pygame.init()
-
-screen = pygame.display.set_mode(
-    (WIDTH * SCALE, HEIGHT * SCALE)
-)
-pygame.display.set_caption("64x64 Ball Physics")
-
-clock = pygame.time.Clock()
-
-# Ball properties
 radius = 3
+gravity = 0.0
+restitution = 1.0
 
-x = 32.0
-y = 15.0
+last_time = time.monotonic()
 
-vx = 18.0       # Horizontal velocity
-vy = 0.0        # Vertical velocity
+try:
+    while True:
+        now = time.monotonic()
+        dt = min(now - last_time, 0.05)
+        last_time = now
 
-gravity = 0.0   # Set to 25.0 for gravity
-restitution = 1.0  # 1.0 = perfectly elastic bounce
+        # Apply gravity
+        vy += gravity * dt
 
-running = True
+        # Update position
+        x += vx * dt
+        y += vy * dt
 
-while running:
+        # Bounce off left and right walls
+        if x - radius < 0:
+            x = radius
+            vx = abs(vx) * restitution
 
-    dt = min(clock.tick(60) / 1000.0, 0.05)
+        elif x + radius >= 64:
+            x = 63 - radius
+            vx = -abs(vx) * restitution
 
-    for event in pygame.event.get():
-        if event.type == pygame.QUIT:
-            running = False
+        # Bounce off top and bottom walls
+        if y - radius < 0:
+            y = radius
+            vy = abs(vy) * restitution
 
-    # Apply gravity
-    vy += gravity * dt
+        elif y + radius >= 64:
+            y = 63 - radius
+            vy = -abs(vy) * restitution
 
-    # Update position
-    x += vx * dt
-    y += vy * dt
+        # Create 64x64 image
+        image = Image.new("RGB", (64, 64), (0, 0, 0))
+        draw = ImageDraw.Draw(image)
 
-    # Left wall
-    if x - radius < 0:
-        x = radius
-        vx = abs(vx) * restitution
+        # Draw ball
+        draw.ellipse(
+            (
+                int(x - radius),
+                int(y - radius),
+                int(x + radius),
+                int(y + radius)
+            ),
+            fill=(255, 255, 255)
+        )
 
-    # Right wall
-    if x + radius >= WIDTH:
-        x = WIDTH - radius - 1
-        vx = -abs(vx) * restitution
+        # Display image
+        matrix.SetImage(image)
 
-    # Top wall
-    if y - radius < 0:
-        y = radius
-        vy = abs(vy) * restitution
+        time.sleep(0.01)
 
-    # Bottom wall
-    if y + radius >= HEIGHT:
-        y = HEIGHT - radius - 1
-        vy = -abs(vy) * restitution
+except KeyboardInterrupt:
+    pass
 
-    # Clear screen
-    screen.fill((0, 0, 0))
-
-    # Draw ball
-    pygame.draw.circle(
-        screen,
-        (255, 255, 255),
-        (round(x * SCALE), round(y * SCALE)),
-        radius * SCALE
-    )
-
-    pygame.display.flip()
-
-pygame.quit()
+finally:
+    matrix.Clear()
