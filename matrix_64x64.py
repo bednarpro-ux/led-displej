@@ -11,6 +11,8 @@ options.cols = 64
 options.chain_length = 1
 options.parallel = 1
 options.hardware_mapping = "regular"
+options.disable_hardware_pulsing = True
+
 
 matrix = RGBMatrix(options=options)
 
