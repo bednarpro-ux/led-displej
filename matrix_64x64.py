@@ -1,170 +1,162 @@
 
-import os
-import tkinter as tk
-from tkinter import messagebox
-from PIL import Image, ImageTk
+import pygame
+import math
 
-# =================================
-# MATRIX AI 64
-# =================================
-
+# Display settings
 WIDTH = 64
 HEIGHT = 64
-SCALE = 8
+SCALE = 8  # Enlarge pixels on computer for preview
 
-FOLDER = "obrazky"
+pygame.init()
 
-os.makedirs(FOLDER, exist_ok=True)
-
-# =================================
-# OKNO SIMULÁTORU
-# =================================
-
-root = tk.Tk()
-root.title("MATRIX AI 64")
-root.resizable(False, False)
-
-canvas = tk.Canvas(
-    root,
-    width=WIDTH * SCALE,
-    height=HEIGHT * SCALE,
-    bg="black",
-    highlightthickness=0
+screen = pygame.display.set_mode(
+    (WIDTH * SCALE, HEIGHT * SCALE)
 )
-canvas.pack(padx=10, pady=10)
+pygame.display.set_caption("64x64 Ball Physics")
 
-image_label = tk.Label(root, text="Žádný obrázek")
-image_label.pack()
+clock = pygame.time.Clock()
 
-# =================================
-# PŘEVOD OBRÁZKU NA 64x64
-# =================================
+# Ball properties
+radius = 3
 
-def convert_image(path):
+x = 32.0
+y = 15.0
 
-    img = Image.open(path).convert("RGB")
+vx = 18.0       # Horizontal velocity
+vy = 0.0        # Vertical velocity
 
-    # Zachování poměru stran
-    img.thumbnail((WIDTH, HEIGHT), Image.Resampling.LANCZOS)
+gravity = 0.0   # Set to 25.0 for gravity
+restitution = 1.0  # 1.0 = perfectly elastic bounce
 
-    # Černé pozadí
-    result = Image.new("RGB", (WIDTH, HEIGHT), (0, 0, 0))
+running = True
 
-    x = (WIDTH - img.width) // 2
-    y = (HEIGHT - img.height) // 2
+while running:
 
-    result.paste(img, (x, y))
+    dt = min(clock.tick(60) / 1000.0, 0.05)
 
-    return result
+    for event in pygame.event.get():
+        if event.type == pygame.QUIT:
+            running = False
 
+    # Apply gravity
+    vy += gravity * dt
 
-# =================================
-# ZOBRAZENÍ NA MATRIX
-# =================================
+    # Update position
+    x += vx * dt
+    y += vy * dt
 
-current_photo = None
+    # Left wall
+    if x - radius < 0:
+        x = radius
+        vx = abs(vx) * restitution
 
-def show_image(img):
+    # Right wall
+    if x + radius >= WIDTH:
+        x = WIDTH - radius - 1
+        vx = -abs(vx) * restitution
 
-    global current_photo
+    # Top wall
+    if y - radius < 0:
+        y = radius
+        vy = abs(vy) * restitution
 
-    enlarged = img.resize(
-        (WIDTH * SCALE, HEIGHT * SCALE),
-        Image.Resampling.NEAREST
+    # Bottom wall
+    if y + radius >= HEIGHT:
+        y = HEIGHT - radius - 1
+        vy = -abs(vy) * restitution
+
+    # Clear screen
+    screen.fill((0, 0, 0))
+
+    # Draw ball
+    pygame.draw.circle(
+        screen,
+        (255, 255, 255),
+        (round(x * SCALE), round(y * SCALE)),
+        radius * SCALE
     )
 
-    current_photo = ImageTk.PhotoImage(enlarged)
+    pygame.display.flip()
 
-    canvas.delete("all")
-    canvas.create_image(
-        0, 0,
-        anchor="nw",
-        image=current_photo
+pygame.quit()
+
+import pygame
+import math
+
+# Display settings
+WIDTH = 64
+HEIGHT = 64
+SCALE = 8  # Enlarge pixels on computer for preview
+
+pygame.init()
+
+screen = pygame.display.set_mode(
+    (WIDTH * SCALE, HEIGHT * SCALE)
+)
+pygame.display.set_caption("64x64 Ball Physics")
+
+clock = pygame.time.Clock()
+
+# Ball properties
+radius = 3
+
+x = 32.0
+y = 15.0
+
+vx = 18.0       # Horizontal velocity
+vy = 0.0        # Vertical velocity
+
+gravity = 0.0   # Set to 25.0 for gravity
+restitution = 1.0  # 1.0 = perfectly elastic bounce
+
+running = True
+
+while running:
+
+    dt = min(clock.tick(60) / 1000.0, 0.05)
+
+    for event in pygame.event.get():
+        if event.type == pygame.QUIT:
+            running = False
+
+    # Apply gravity
+    vy += gravity * dt
+
+    # Update position
+    x += vx * dt
+    y += vy * dt
+
+    # Left wall
+    if x - radius < 0:
+        x = radius
+        vx = abs(vx) * restitution
+
+    # Right wall
+    if x + radius >= WIDTH:
+        x = WIDTH - radius - 1
+        vx = -abs(vx) * restitution
+
+    # Top wall
+    if y - radius < 0:
+        y = radius
+        vy = abs(vy) * restitution
+
+    # Bottom wall
+    if y + radius >= HEIGHT:
+        y = HEIGHT - radius - 1
+        vy = -abs(vy) * restitution
+
+    # Clear screen
+    screen.fill((0, 0, 0))
+
+    # Draw ball
+    pygame.draw.circle(
+        screen,
+        (255, 255, 255),
+        (round(x * SCALE), round(y * SCALE)),
+        radius * SCALE
     )
 
+    pygame.display.flip()
 
-# =================================
-# NAČTENÍ OBRÁZKŮ ZE SLOŽKY
-# =================================
-
-files = []
-
-def refresh_images():
-
-    global files
-
-    extensions = (".png", ".jpg", ".jpeg", ".bmp", ".webp")
-
-    files = [
-        f for f in os.listdir(FOLDER)
-        if f.lower().endswith(extensions)
-    ]
-
-    files.sort()
-
-    image_list.delete(0, tk.END)
-
-    for file in files:
-        image_list.insert(tk.END, file)
-
-
-# =================================
-# VÝBĚR A ZOBRAZENÍ OBRÁZKU
-# =================================
-
-def select_image(event=None):
-
-    selection = image_list.curselection()
-
-    if not selection:
-        return
-
-    filename = files[selection[0]]
-    path = os.path.join(FOLDER, filename)
-
-    try:
-        img = convert_image(path)
-        show_image(img)
-
-        image_label.config(
-            text=f"{filename} | 64 × 64 px"
-        )
-
-    except Exception as e:
-        messagebox.showerror(
-            "Chyba obrázku",
-            str(e)
-        )
-
-
-# =================================
-# ROZHRANÍ
-# =================================
-
-tk.Label(
-    root,
-    text="MATRIX AI 64 – GALERIE OBRÁZKŮ",
-    font=("Arial", 14, "bold")
-).pack(pady=5)
-
-image_list = tk.Listbox(
-    root,
-    width=45,
-    height=8
-)
-image_list.pack(padx=10, pady=5)
-
-image_list.bind(
-    "<<ListboxSelect>>",
-    select_image
-)
-
-tk.Button(
-    root,
-    text="Obnovit seznam obrázků",
-    command=refresh_images
-).pack(pady=5)
-
-refresh_images()
-
-root.mainloop()
+pygame.quit()
